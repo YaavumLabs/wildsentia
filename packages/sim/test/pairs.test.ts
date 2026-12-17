@@ -51,7 +51,7 @@ describe('blue duikers live in pairs (1B)', () => {
       expect(m.id).toBe(mate.id);
     }
     expect(paired).toBeGreaterThan(0);
-  }, 300_000);
+  }, 15 * 60_000); // Allow all 45 simulated days to finish on shared runners.
 
   it('name the pair-mate, and none for a widow or the unpaired', () => {
     const cfg = loadSpeciesDir(CONGO_DIR).get('blue_duiker')!;

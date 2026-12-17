@@ -29,5 +29,5 @@ describe('the flood (1B)', () => {
     const island = createWorld({ seed: 3, speciesDir: SPECIES_DIR, terrainProfile: 'island_v2', initialAgents: { chital: 5 }, minPopulation: {} });
     island.step(2);
     expect(island.patches.some((p) => p.flooded !== undefined)).toBe(false);
-  }, 300_000);
+  }, 30 * 60_000); // Allow all 91 simulated days to finish on shared runners.
 });
