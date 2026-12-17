@@ -143,6 +143,7 @@ export class AnimalLayer {
 
   /** Read-only loading count for observer diagnostics and bounded render-lifecycle checks. */
   get pendingModelCount(): number { return this.#pending.size; }
+  hasModel(id: string): boolean { return this.#rigs.has(id); }
 
   /**
    * Every animal too far away for a model is still shown: a dot in its species' colour, a

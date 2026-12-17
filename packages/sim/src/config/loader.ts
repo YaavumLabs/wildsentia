@@ -131,7 +131,8 @@ export const SpeciesConfigSchema = z
         .refine(h => h.some(v => v === 1), 'activity peaks at 1'),
     }).optional(),
     learning: z.object({
-      innate: z.record(
+      // Species can have a subset of these skills. Zod 4 makes enum records exhaustive.
+      innate: z.partialRecord(
         z.enum(['forage_efficiency', 'water_locations', 'predator_avoidance', 'stalk_technique']),
         z.number().min(0).max(1),
       ),

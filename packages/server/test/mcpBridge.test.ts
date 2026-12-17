@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 // @ts-expect-error a plain ES module without types
 import { fence, fencedObservation, handle, isMain, serve, TOOLS } from '../agent-client/mcp.mjs';
@@ -39,8 +41,10 @@ describe('the MCP bridge', () => {
   it('answers with a protocol version it speaks, and starts from any path to itself', async () => {
     expect((await handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '1999-01-01' } })).result.protocolVersion).toBe('2025-06-18');
     expect((await handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } })).result.protocolVersion).toBe('2024-11-05');
-    expect(isMain('file:///Users/x/My%20Projects/mcp.mjs', '/Users/x/My Projects/mcp.mjs')).toBe(true);
-    expect(isMain('file:///Users/x/mcp.mjs', '/Users/x/other.mjs')).toBe(false);
+    const modulePath = resolve('My Projects', 'mcp.mjs');
+    const moduleUrl = pathToFileURL(modulePath).href;
+    expect(isMain(moduleUrl, modulePath)).toBe(true);
+    expect(isMain(moduleUrl, resolve('My Projects', 'other.mjs'))).toBe(false);
   });
   it('the example agent never counts a refused hunt as success, and survives an unroutable target', async () => {
     const target = { id: 'blue_duiker_0001', distance: 5, x: 1, z: 1, sense: 'sight', bounty: { bountyId: 'b1' } };

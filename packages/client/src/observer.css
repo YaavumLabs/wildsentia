@@ -173,7 +173,7 @@
 .observer-app .feed-provenance summary { min-height: 28px; padding: 5px 0; }
 .observer-app .feed-record { padding: 6px 0; }
 .observer-app .feed-record code { font-size: 9px; }
-.observer-app .observer-dock { position: fixed; z-index: 20; display: flex; gap: 3px; align-items: center; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); border: 1px solid var(--glass-edge); border-radius: 12px; padding: 4px 10px; background: var(--glass-reflection), var(--panel); box-shadow: var(--shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+.observer-app .observer-dock { max-width: calc(100vw - 18px); overflow-x: auto; scrollbar-width: thin; position: fixed; z-index: 20; display: flex; gap: 3px; align-items: center; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); border: 1px solid var(--glass-edge); border-radius: 12px; padding: 4px 10px; background: var(--glass-reflection), var(--panel); box-shadow: var(--shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
 .observer-app .observer-dock button { position: relative; min-height: 44px; border: 1px solid transparent; border-radius: 8px; padding: 10px 15px; font-size: 12px; font-weight: 500; color: var(--ink-3); white-space: nowrap; background: none; box-shadow: none; }
 .observer-app .observer-dock button[aria-expanded=true] { color: #fff; border-color: rgb(255 255 255 / .22); background: var(--button-glass); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 3px 8px rgb(5 12 16 / .1); }
 .observer-app .observer-dock button[aria-expanded=true]::after { content: ''; position: absolute; height: 1px; bottom: 4px; left: 16px; right: 16px; background: #f4f3ef; }

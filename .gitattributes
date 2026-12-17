@@ -1,0 +1,3 @@
+# Keep Node shebangs readable by the Windows test loader.
+packages/server/agent-client/**/*.mjs text eol=lf
+tools/arc/watch.mjs text eol=lf
