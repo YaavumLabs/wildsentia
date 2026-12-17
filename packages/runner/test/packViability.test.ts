@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { runSoak } from '../src/soak.js';
 const speciesDir = fileURLToPath(new URL('../../../config/species', import.meta.url));
+// Each seed simulates 2,160 world hours. A full run can take 15 minutes
+// per seed on a busy host. Speed is checked separately in congoBench.
+const SEED_TIMEOUT_MS = 30 * 60 * 1_000;
 // Always run the actual deployed profile. Historical island_v1 evidence cannot validate it.
 describe('island_v2 pack viability regression', () => {
   it.each([1, 2, 3])('keeps every species alive and conserves the ledgers for 90 days (seed %i)', seed => {
@@ -11,5 +14,5 @@ describe('island_v2 pack viability regression', () => {
     for (const [species, population] of Object.entries(result.finalPopulation)) expect(population, species).toBeGreaterThan(0);
     expect(result.nutrientDrift).toBeLessThan(0.01);
     expect(result.islandArrivals.some(arrival => arrival.species === 'dhole')).toBe(false);
-  });
+  }, SEED_TIMEOUT_MS);
 });
