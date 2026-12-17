@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { directorFrame } from './directorFraming.js';
 import { movementAt, patchAtPosition, isWorldPosition } from '@vana/shared';
 import { loadBountyLife } from './bountyReplay.js';
 import { worldGrid } from './worldGrid.js';
@@ -1175,17 +1176,7 @@ function frame(): void {
     if (!directed || directed.modelsReady) playback.tick(dt * 1000);
     if (directed) {
       directed.advance();
-      const inset = innerWidth <= 960;
-      camera.setViewOffset(
-        innerWidth,
-        innerHeight,
-        inset ? 0 : -Math.min(210, innerWidth * 0.17),
-        inset ? innerHeight * 0.26 : 0,
-        innerWidth,
-        innerHeight,
-      );
       replayAutoFrame.checked = directed.lens === 'Both';
-      if (!replayAutoFrame.checked) follow.distance = directed.lens === 'Prey' ? 3.6 : 5;
     }
     const progress = playback.progress;
     if (encounter) {
@@ -1225,16 +1216,20 @@ function frame(): void {
         : predatorAt;
       const x = replayAutoFrame.checked ? (points.predator.x + points.prey.x) / 2 : subject.x;
       const z = replayAutoFrame.checked ? (points.predator.z + points.prey.z) / 2 : subject.z;
-      if (replayAutoFrame.checked) {
+      if (directed) {
+        // A high-speed replay can move further than a close lens sees in a single frame.
+        // Centre on the recorded sample immediately, including on a change of subject.
         const gap = Math.hypot(points.predator.x - points.prey.x, points.predator.z - points.prey.z);
-        const desired = directed
-          ? Math.max(6, ((gap + 4) * (innerWidth <= 960 ? 1.25 : 1.75)) / camera.aspect)
-          : Math.max(
-              12,
-              (gap / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.min(PAIR_FRAME_ASPECT, camera.aspect))) *
-                1.25 +
-                8,
-            );
+        const frame = directorFrame(innerWidth, innerHeight, camera.fov, gap);
+        camera.setViewOffset(innerWidth, innerHeight, frame.offsetX, frame.offsetY, innerWidth, innerHeight);
+        follow.distance = directed.lens === 'Both' ? frame.distance : directed.lens === 'Prey' ? 3.6 : 5;
+      } else if (replayAutoFrame.checked) {
+        const gap = Math.hypot(points.predator.x - points.prey.x, points.predator.z - points.prey.z);
+        const desired = Math.max(
+          12,
+          (gap / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.min(PAIR_FRAME_ASPECT, camera.aspect))) *
+            1.25 + 8,
+        );
         follow.distance +=
           (desired - follow.distance) * (playback.paused || reducedMotion.matches ? 1 : Math.min(1, dt * 3));
       }
@@ -1247,7 +1242,7 @@ function frame(): void {
           y: animals.groundHeightAt(x, z),
           ...(directed ? { focusHeight: 0.5 } : {}),
         },
-        playback.paused || reducedMotion.matches ? 1 : dt,
+        directed || playback.paused || reducedMotion.matches ? 1 : dt,
       );
       if (directed) {
         // Keep the tracks legible through dense foreground foliage, even at contact.
