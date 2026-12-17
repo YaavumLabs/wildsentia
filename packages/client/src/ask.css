@@ -1,0 +1,118 @@
+/* "Ask the forest": the same smoked-glass panel as the Wildlife Director, on the right. */
+#wild-ask {
+  position: fixed;
+  z-index: 56;
+  right: 3vw;
+  top: 10vh;
+  width: min(420px, 94vw);
+  color: #faf5e7;
+  font: 14px/1.5 Manrope, system-ui;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+#wild-ask aside {
+  padding: 18px 21px;
+  max-height: 80dvh;
+  overflow: auto;
+  border: 1px solid #e0dfa750;
+  border-radius: 18px;
+  background: linear-gradient(125deg, #112b24f7, #091710ed);
+  box-shadow: 0 14px 48px #08171270;
+  backdrop-filter: blur(14px);
+}
+#wild-ask small {
+  display: block;
+  color: #e1ca8d;
+  font-size: 11px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  margin-block: 6px;
+}
+#wild-ask h2 {
+  font: normal 28px/1.1 Georgia, serif;
+  text-transform: capitalize;
+  margin: 8px 0 12px;
+  letter-spacing: -0.5px;
+}
+#wild-ask i { color: #ecc265; }
+#wild-ask p, #wild-ask li { margin: 6px 0; color: #d7dfd3; }
+#wild-ask button {
+  background: #ffffff0c;
+  color: inherit;
+  font: 600 12px system-ui;
+  border: 1px solid #fff3;
+  border-radius: 8px;
+  padding: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#wild-ask button:disabled { opacity: 0.5; cursor: default; }
+#wild-ask :is(button:hover:not(:disabled), .wd-gold) { background: #f6d588; color: #14261d; }
+#wild-ask :focus-visible { outline: 2px solid #f6d588; outline-offset: 2px; }
+.ask-bar-form { display: flex; gap: 6px; margin: 10px 0; }
+.ask-bar-form input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #fff3;
+  background: #00000040;
+  color: inherit;
+  font: inherit;
+}
+.ask-block { border-top: 1px solid #eee2; padding: 10px 0; }
+.ask-watch {
+  display: inline-block;
+  color: #f6d588;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.ask-chip {
+  border: 1px solid #fff3;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+.ask-bar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 8px;
+  margin: 3px 0;
+  text-transform: capitalize;
+  isolation: isolate;
+}
+.ask-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #f6d58826;
+  border-radius: 6px;
+  z-index: -1;
+}
+.ask-timeline { padding-left: 18px; font-size: 13px; }
+.ask-map {
+  position: relative;
+  aspect-ratio: 1;
+  max-width: 220px;
+  border-radius: 12px;
+  border: 1px solid #fff3;
+  background: #294b37;
+}
+.ask-pin {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffda86;
+  box-shadow: 0 0 0 3px #11251a;
+  transform: translate(-50%, -50%);
+}
+.ask-notice { font-size: 12px; opacity: 0.85; }
+.ask-error { color: #ffd0b0 !important; }
+@media (max-width: 960px) {
+  #wild-ask { top: auto; bottom: 1vh; right: 3vw; }
+  #wild-ask aside { max-height: 60dvh; padding: 12px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #wild-ask aside { background: #0d211b; backdrop-filter: none; }
+}
