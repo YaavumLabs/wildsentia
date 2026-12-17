@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { directorFrame } from './directorFraming.js';
 import { movementAt, patchAtPosition, isWorldPosition } from '@vana/shared';
 import { loadBountyLife } from './bountyReplay.js';
 import { worldGrid } from './worldGrid.js';
@@ -219,6 +220,7 @@ let followedPersonId: string | null = null;
 let historicAutofocusId: string | null = null;
 let historicCameraOwned = false;
 let socket: WebSocket | null = null;
+let lastSceneSignal = -Infinity;
 const rewards = new RewardObserver();
 const observerUiStatus = document.querySelector<HTMLElement>('#observer-ui-status')!;
 const eventVisit = new EventVisit(scene, () => { void mapDialog.open(); });
@@ -298,11 +300,13 @@ function connect(): void {
       if (typeof message === 'object' && message !== null && 'type' in message) {
         if (message.type === 'scene') {
           if (!sceneUpdates.receive(message, performance.now())) connection.close();
-          else reconnect.succeeded();
+          else { lastSceneSignal = performance.now(); reconnect.succeeded(); }
         } else if (message.type === 'viewers' || message.type === 'error') store.apply(message);
         else if (message.type === 'live') { if (isLiveMessage(message)) liveAgents.apply(message, performance.now()); }
         else if (message.type === 'live-roster') { if (isRosterMessage(message)) liveAgents.applyRoster(message); }
-        else if (message.type === 'heartbeat') return;
+        else if (message.type === 'heartbeat') {
+          if (Number.isFinite(lastSceneSignal)) lastSceneSignal = performance.now();
+        }
         else connection.close(); // Incompatible split-state protocol: never mix generations.
       }
     } catch {
@@ -311,6 +315,7 @@ function connect(): void {
   });
   connection.addEventListener('close', (event) => {
     if (socket !== connection) return;
+    lastSceneSignal = -Infinity;
     sceneUpdates.reset(); liveEncounters.disconnect(); liveAgents.clear();
     // Back off rather than hammer: longer after each failure, much longer when the server is full.
     const wait = reconnect.next(event.code);
@@ -441,6 +446,11 @@ reducedMotion.addEventListener('change', () => { if (reducedMotion.matches && re
 /** Leaves a replay (or one still loading) for the live view; does nothing when none is open. */
 function stopReplay(): void {
   if (banner.hidden) return;
+  if (directed) {
+    setObserverCenter(null);
+    document.querySelectorAll<HTMLElement>('.wd-mark').forEach((el) => (el.hidden = true));
+  }
+  directed = null;
   replayRequest++;
   replayAbort?.abort(); replayAbort = null;
   replay = null;
@@ -930,6 +940,77 @@ document.querySelector('#passport')!.addEventListener('click', (event) => {
 });
 setInterval(() => { void hud.refreshPassport(followedId).then(() => hud.render(followedId)); }, 5000);
 
+
+let directed: import('./directorData.js').Film | null = null;
+const directorButton = document.querySelector<HTMLButtonElement>('#open-director');
+let dismiss: (() => void) | undefined;
+async function openDirector() {
+  if (!banner.hidden || dismiss) return;
+  const module = await import('./director.js').catch(() => null);
+  if (!module) {
+    observerUiStatus.textContent = 'Director unavailable. Reopen when connected.';
+    return;
+  }
+  const { mount } = module;
+  if (!banner.hidden || dismiss) return;
+  document.body.classList.add('directed');
+  let previous: { theta: number; phi: number; target: THREE.Vector3 } | null = null;
+  const show = (film: typeof directed) => {
+    if (directed) {
+      stopReplay();
+      if (previous) {
+        follow.theta = previous.theta;
+        follow.phi = previous.phi;
+        follow.target.copy(previous.target);
+      }
+    }
+    if (!film) {
+      if (previous) {
+        viewFocus = null;
+        sendView(true);
+        if (isWorldPosition(worldGrid(), follow.target)) {
+          const patch = patchAtPosition(worldGrid(), follow.target);
+          if (!loadedPatchIds.has(patch)) curtain.show('Returning to the live forest…', patch);
+          else curtain.lift();
+        }
+      }
+      return;
+    }
+    liveCameraDistance = follow.distance;
+    previous = { theta: follow.theta, phi: follow.phi, target: follow.target.clone() };
+    directed = film;
+    const patch = film.e.trace.patchId;
+    if (!loadedPatchIds.has(patch)) curtain.show('Loading the recorded location…', patch, false, 30000);
+    follow.cutToNext();
+    banner.hidden = false;
+    document.body.classList.add('is-replaying');
+    observerChrome.setReplaying(true);
+    replay = {
+      life: film.life,
+      records: [film.e],
+      climbs: [],
+      encounter: film.e,
+      climb: null,
+      clock: film.clock,
+    };
+  };
+  dismiss = mount({
+    now: () =>
+      socket?.readyState === WebSocket.OPEN && performance.now() - lastSceneSignal < 75000
+        ? liveWorldTime()
+        : null,
+    show,
+    close() {
+      show(null);
+      dismiss?.();
+      dismiss = undefined;
+      document.body.classList.remove('directed');
+      directorButton?.focus();
+    },
+  });
+}
+directorButton?.addEventListener('click', () => void openDirector());
+
 connect();
 store.onChange(() => {
   renderSpeciesPicker(speciesPicker, store.world?.population);
@@ -1092,7 +1173,11 @@ function frame(): void {
     encounterNotice.hidden = true;
     for (const label of liveLabels) label.hidden = true;
     const { life, encounter, climb, clock: playback } = replay;
-    playback.tick(dt * 1000);
+    if (!directed || directed.modelsReady) playback.tick(dt * 1000);
+    if (directed) {
+      directed.advance();
+      replayAutoFrame.checked = directed.lens === 'Both';
+    }
     const progress = playback.progress;
     if (encounter) {
       const seconds = huntReplaySeconds(encounter.trace, encounter.outcome) * progress;
@@ -1113,18 +1198,69 @@ function frame(): void {
           ...(moment.prey.act === undefined ? {} : { act: moment.prey.act }),
           ...(moment.prey.weight === undefined ? {} : { actWeight: moment.prey.weight }) },
       ], seconds);
-      observerSubjects = [observerSubject(encounter.predatorSpecies, points.predator), observerSubject(encounter.preySpecies, points.prey)];
+      if (directed) {
+        directed.terrainReady = loadedPatchIds.has(encounter.trace.patchId);
+        directed.modelsReady =
+          directed.terrainReady &&
+          animals.hasModel(encounter.trace.predatorId) &&
+          animals.hasModel(encounter.trace.preyId);
+      }
+      observerSubjects = [
+        observerSubject(encounter.predatorSpecies, points.predator),
+        observerSubject(encounter.preySpecies, points.prey),
+      ];
       // Keeping both framed aims between them; without it, the camera stays on the animal whose
       // replay this is, so a long stalk is not filmed from far off, looking at the grass between.
-      const subject = replay.life.id === encounter.trace.preyId ? points.prey : predatorAt;
+      const subject = (directed ? directed.lens === 'Prey' : replay.life.id === encounter.trace.preyId)
+        ? points.prey
+        : predatorAt;
       const x = replayAutoFrame.checked ? (points.predator.x + points.prey.x) / 2 : subject.x;
       const z = replayAutoFrame.checked ? (points.predator.z + points.prey.z) / 2 : subject.z;
-      if (replayAutoFrame.checked) {
+      if (directed) {
+        // A high-speed replay can move further than a close lens sees in a single frame.
+        // Centre on the recorded sample immediately, including on a change of subject.
         const gap = Math.hypot(points.predator.x - points.prey.x, points.predator.z - points.prey.z);
-        const desired = Math.max(12, gap / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.min(PAIR_FRAME_ASPECT, camera.aspect)) * 1.25 + 8);
-        follow.distance += (desired - follow.distance) * (playback.paused || reducedMotion.matches ? 1 : Math.min(1, dt * 3));
+        const frame = directorFrame(innerWidth, innerHeight, camera.fov, gap);
+        camera.setViewOffset(innerWidth, innerHeight, frame.offsetX, frame.offsetY, innerWidth, innerHeight);
+        follow.distance = directed.lens === 'Both' ? frame.distance : directed.lens === 'Prey' ? 3.6 : 5;
+      } else if (replayAutoFrame.checked) {
+        const gap = Math.hypot(points.predator.x - points.prey.x, points.predator.z - points.prey.z);
+        const desired = Math.max(
+          12,
+          (gap / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.min(PAIR_FRAME_ASPECT, camera.aspect))) *
+            1.25 + 8,
+        );
+        follow.distance +=
+          (desired - follow.distance) * (playback.paused || reducedMotion.matches ? 1 : Math.min(1, dt * 3));
       }
-      follow.follow({ x, z, heading: 0, moving: false, y: animals.groundHeightAt(x, z) }, playback.paused || reducedMotion.matches ? 1 : dt);
+      follow.follow(
+        {
+          x,
+          z,
+          heading: 0,
+          moving: false,
+          y: animals.groundHeightAt(x, z),
+          ...(directed ? { focusHeight: 0.5 } : {}),
+        },
+        directed || playback.paused || reducedMotion.matches ? 1 : dt,
+      );
+      if (directed) {
+        // Keep the tracks legible through dense foreground foliage, even at contact.
+        const paired = directed.lens === 'Both';
+        for (const [name, at] of [
+          ['Predator', predatorAt],
+          ['Prey', points.prey],
+        ] as const) {
+          const mark = document.getElementById('wd-' + name);
+          if (!mark) continue;
+          mark.hidden = !paired;
+          if (!paired) continue;
+          const p = new THREE.Vector3(at.x, animals.groundHeightAt(at.x, at.z) + 0.6, at.z).project(camera);
+          mark.hidden = Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || Math.abs(p.z) > 1;
+          mark.style.left = (p.x + 1) * 50 + '%';
+          mark.style.top = (1 - p.y) * 50 + '%';
+        }
+      }
       replayWhen.textContent = `${encounter.trace.predatorId} / ${encounter.trace.preyId} · +${seconds.toFixed(1)}s`;
       replayMoment.textContent = `${points.phase}${points.finished ? ` · recorded outcome: ${encounter.outcome}` : ''}`;
       replaySeek.setAttribute('aria-valuetext', `${seconds.toFixed(1)} seconds, ${points.phase}`);
@@ -1303,7 +1439,8 @@ function sendView(force = false): void {
   // regional world that would load (and then, ten seconds later, unload) a far corner (Congo 1A.4).
   if (socket?.readyState !== WebSocket.OPEN || terrainRoot === null) return;
   const now = performance.now();
-  const view = viewMessage(follow.target, follow.distance, viewFocus);
+  // The last live follow may point to a completely different streamed region.
+  const view = viewMessage(follow.target, follow.distance, replay ? null : viewFocus);
   const moved = !viewSent || Math.hypot(view.x - viewSent.x, view.z - viewSent.z) > 25 || Math.abs(view.radius - viewSent.radius) > viewSent.radius * 0.2;
   if (!force && (!moved || now - viewSentAt < 1000)) return;
   viewSentAt = now; viewSent = view;

@@ -1,9 +1,12 @@
+import { directorModel } from './directorModel';
 import { defineConfig } from 'vite';
 
 // Where the live world runs. Override to point the observer at a second server.
 const api = process.env.VANA_API_PORT ?? '8080';
 
 export default defineConfig({
+  plugins: [directorModel()],
+  optimizeDeps: { include: ['react/jsx-dev-runtime', 'react-dom/client', '@openuidev/react-lang'] },
   build: { rollupOptions: { input: { forest: 'index.html', characters: 'characters.html', rewardsAdmin: 'rewards-admin.html',
     socialAdmin: 'social-admin.html', connect: 'connect.html',
     challenges: 'challenges.html', challengeNew: 'challenge-new.html', play: 'play.html', experiences: 'experiences.html',

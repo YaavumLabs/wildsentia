@@ -1,0 +1,145 @@
+body.directed
+  :is(
+    .news-toast,
+    .hint.footer,
+    #event-visit,
+    #replay,
+    .observer-dock,
+    #passport-panel,
+    #feed-panel,
+    .bar,
+    #view-settings
+  ) {
+  display: none !important;
+}
+.wd-mark {
+  position: fixed;
+  z-index: 50;
+  transform: translate(-50%, -120%);
+  pointer-events: none;
+  color: #fff7d9;
+  background: #091c17df;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font: 600 11px system-ui;
+}
+.wd-mark::after {
+  content: '';
+  position: absolute;
+  top: 120%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffda86;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px #11251a;
+}
+#wd-Prey {
+  transform: translate(-50%, 20%);
+  color: #c3ffdf;
+}
+#wd-Prey::after {
+  top: -20%;
+  background: #c3ffdf;
+}
+#wild-director {
+  position: fixed;
+  z-index: 55;
+  left: 3vw;
+  bottom: 5vh;
+  width: min(386px, 94vw);
+  color: #faf5e7;
+  font:
+    14px/1.5 Manrope,
+    system-ui;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+#wild-director aside {
+  padding: 18px 21px;
+  max-height: 87dvh;
+  overflow: auto;
+  border: 1px solid #e0dfa750;
+  border-radius: 18px;
+  background: linear-gradient(125deg, #112b24f7, #091710ed);
+  box-shadow: 0 14px 48px #08171270;
+  backdrop-filter: blur(14px);
+}
+#wild-director :is(small, a) {
+  display: block;
+  color: #e1ca8d;
+  font-size: 11px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  margin-block: 6px;
+}
+#wild-director h2 {
+  font:
+    normal 34px/1.08 Georgia,
+    serif;
+  text-transform: capitalize;
+  margin: 10px 0 18px;
+  letter-spacing: -1px;
+}
+#wild-director i {
+  color: #ecc265;
+}
+#wild-director p {
+  margin: 8px 0;
+  color: #d7dfd3;
+}
+#wild-director details,
+#wild-director section {
+  border-top: 1px solid #eee2;
+  padding: 8px 0;
+}
+#wild-director summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 3px;
+}
+#wild-director button {
+  background: #ffffff0c;
+  color: inherit;
+  font: 600 12px system-ui;
+  border: 1px solid #fff3;
+  border-radius: 8px;
+  padding: 8px;
+  min-height: 35px;
+  cursor: pointer;
+}
+#wild-director :is(button:hover, button[aria-pressed='true'], .wd-gold) {
+  background: #f6d588;
+  color: #14261d;
+}
+#wild-director input {
+  width: 100%;
+  accent-color: #edcc74;
+  cursor: pointer;
+}
+.wd-line,
+.wd-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 5px 0;
+}
+.wd-line {
+  justify-content: space-between;
+  text-transform: capitalize;
+}
+@media (max-width: 960px) {
+  #wild-director {
+    bottom: 1vh;
+  }
+  #wild-director aside {
+    max-height: 48dvh;
+    padding: 12px;
+  }
+  #wild-director h2 {
+    font-size: 24px;
+    margin: 6px 0;
+  }
+}
