@@ -26,6 +26,7 @@ import { networkKey } from './network.js';
 import { countResponse, type HttpStats } from './metrics.js';
 import type { ExperienceService } from './experiences/service.js';
 import { installExperiences } from './experiences/routes.js';
+import { installAsk, type AskDeps } from './ask/routes.js';
 
 export interface ApiDeps {
   /** Where the admin routes may be reached from (VANA_ADMIN_ALLOW_IPS); null or absent, anywhere. */
@@ -47,8 +48,10 @@ export interface ApiDeps {
    * per-visitor limits see the visitor rather than the proxy. 0 (default) trusts none.
    */
   trustedProxyHops?: number;
-  /** Per-visitor limit on public reads (VANA_PUBLIC_READS_PER_MINUTE); generous by default. */
-  limits?: Partial<Pick<GeneralLimits, 'publicReadsPerMinute'>>;
+  /** Per-visitor limits on public reads (VANA_PUBLIC_READS_PER_MINUTE) and Ask questions (VANA_ASK_PER_MINUTE). */
+  limits?: Partial<Pick<GeneralLimits, 'publicReadsPerMinute' | 'askPerMinute'>>;
+  /** "Ask the forest" (GET /ask): the optional loopback model. Without one, answers are code-built. */
+  ask?: Omit<AskDeps, 'perMinute'>;
   /** Response counts by status class, for /metrics. */
   httpStats?: HttpStats;
   /** Wildsentia Challenges (docs/2026-10-09-challenges-design.md); absent unless configured. */
@@ -63,7 +66,7 @@ export interface ApiDeps {
  * Routes outside the general public-read limit: health checks (monitors poll them), and routes
  * with limits of their own (rewards and admin per network; signed agent calls per agent).
  */
-const OWN_LIMITS = /^\/(health|rewards|admin|agents\/me|play|challenges\/drafts)(\/|$)/;
+const OWN_LIMITS = /^\/(health|rewards|admin|agents\/me|play|challenges\/drafts|ask)(\/|$)/;
 
 /** VANA_TRUSTED_PROXY_HOPS: how many proxies (e.g. 1 for Caddy in deploy/) to trust. */
 export function trustedProxyHops(env: NodeJS.ProcessEnv): number {
@@ -77,7 +80,7 @@ export function trustedProxyHops(env: NodeJS.ProcessEnv): number {
  * World routes are read-only. The optional reward ledger has independent write routes and
  * receives only a read-only subject visibility adapter, never a simulation mutation capability.
  */
-export function buildApi({ host, pool, narrator, insights: insightDeps, live, rewards, receiptRpc, social, trustedProxyHops: hops = 0, limits, httpStats, challenges, accounts, challengeSocial, experiences, adminAllow }: ApiDeps): FastifyInstance {
+export function buildApi({ host, pool, narrator, insights: insightDeps, live, rewards, receiptRpc, social, trustedProxyHops: hops = 0, limits, httpStats, challenges, accounts, challengeSocial, experiences, adminAllow, ask }: ApiDeps): FastifyInstance {
   // Without this, behind Caddy every visitor has the proxy's address and shares one rate limit.
   const app = Fastify({ logger: false, trustProxy: hops > 0 ? (_address: string, hop: number) => hop < hops : false });
   if (httpStats) app.addHook('onResponse', async (_req, reply) => { countResponse(httpStats, reply.statusCode); });
@@ -161,6 +164,8 @@ export function buildApi({ host, pool, narrator, insights: insightDeps, live, re
     return archived;
   };
   const narration = narrator ?? new Narrator({ pool, rephrase: null, dailyTokenBudget: 0 });
+  // Read-only: its query tools call the public routes below in-process, never a write route.
+  installAsk(app, { ...ask, perMinute: limits?.askPerMinute ?? GENERAL_LIMIT_DEFAULTS.askPerMinute });
 
   app.get('/health', async (_request, reply) => {
     const ok = host.isWriterActive && host.lastError === null && host.hasFreshCheckpoint;

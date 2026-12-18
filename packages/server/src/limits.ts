@@ -13,6 +13,8 @@ export interface GeneralLimits {
   liveMaxPerNetwork: number;
   /** New /live connections one visitor network may open per minute; 0 turns the limit off. */
   liveConnectsPerMinute: number;
+  /** "Ask the forest" questions a visitor network may ask per minute (GET /ask); 0 turns the limit off. */
+  askPerMinute: number;
 }
 
 export const GENERAL_LIMIT_DEFAULTS: GeneralLimits = {
@@ -26,6 +28,9 @@ export const GENERAL_LIMIT_DEFAULTS: GeneralLimits = {
   // Each connection is sent the whole scene (about 1.6 MB). 120 a minute, in bursts of 30, lets a
   // NAT full of viewers come back after a restart (the client backs off on 1013) but not a loop.
   liveConnectsPerMinute: 120,
+  // Each question runs several reads and may wait on the one model call the server allows at a
+  // time. A person asks a few a minute; six keeps a script from queueing the model for everyone.
+  askPerMinute: 6,
 };
 
 function setting(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
@@ -35,9 +40,10 @@ function setting(env: NodeJS.ProcessEnv, name: string, fallback: number): number
   return Number(raw);
 }
 
-/** VANA_PUBLIC_READS_PER_MINUTE, VANA_LIVE_MAX_CONNECTIONS, VANA_LIVE_MAX_CONNECTIONS_PER_NETWORK, VANA_LIVE_CONNECTS_PER_MINUTE. */
+/** VANA_PUBLIC_READS_PER_MINUTE, VANA_LIVE_MAX_CONNECTIONS, VANA_LIVE_MAX_CONNECTIONS_PER_NETWORK, VANA_LIVE_CONNECTS_PER_MINUTE, VANA_ASK_PER_MINUTE. */
 export function generalLimits(env: NodeJS.ProcessEnv): GeneralLimits {
   return {
+    askPerMinute: setting(env, 'VANA_ASK_PER_MINUTE', GENERAL_LIMIT_DEFAULTS.askPerMinute),
     publicReadsPerMinute: setting(env, 'VANA_PUBLIC_READS_PER_MINUTE', GENERAL_LIMIT_DEFAULTS.publicReadsPerMinute),
     liveMaxConnections: setting(env, 'VANA_LIVE_MAX_CONNECTIONS', GENERAL_LIMIT_DEFAULTS.liveMaxConnections),
     liveMaxPerNetwork: setting(env, 'VANA_LIVE_MAX_CONNECTIONS_PER_NETWORK', GENERAL_LIMIT_DEFAULTS.liveMaxPerNetwork),

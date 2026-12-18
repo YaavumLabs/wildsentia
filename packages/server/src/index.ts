@@ -21,6 +21,7 @@ import { newHttpStats, renderMetrics, serveMetrics } from './metrics.js';
 import { ExperienceStore } from './experiences/store.js';
 import { ExperienceService } from './experiences/service.js';
 import { experienceConfig } from './experiences/config.js';
+import { askModelConfig, loopbackModel } from './ask/model.js';
 
 export async function startServer(): Promise<{ close(): Promise<void> }> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -29,6 +30,8 @@ export async function startServer(): Promise<{ close(): Promise<void> }> {
   trustedProxyHops(process.env); // Fail at startup, not at the first request.
   const adminAllow = adminAllowList(process.env); // Where the admin routes answer from (VANA_ADMIN_ALLOW_IPS).
   const limits = generalLimits(process.env);
+  // Ask the forest uses the Wildlife Director's loopback model when BURN_* are set; otherwise code-built answers.
+  const askModel = askModelConfig(process.env);
   const metricsPort = metricsListen(process.env);
   if (metricsPort && metricsPort.port === Number(process.env.PORT ?? 8080)) throw new Error('VANA_METRICS_PORT must differ from PORT');
   if (!databaseUrl) throw new Error('DATABASE_URL is required');
@@ -155,6 +158,7 @@ export async function startServer(): Promise<{ close(): Promise<void> }> {
     experiences = new ExperienceService(new ExperienceStore(pool), host, experienceConfig(process.env), speciesDir);
     await experiences.start();
     api = buildApi({ host, pool, narrator, insights, rewards, social, experiences, trustedProxyHops: trustedProxyHops(process.env), limits, httpStats, adminAllow,
+      ask: { model: askModel ? loopbackModel(askModel) : null },
       ...(live ? { live: { ...live.routes, spot: live.spot, species, ...(challenges ? { challenges: challenges.agent } : {}),
         ...(accounts ? { humans: accounts.humans } : {}), ...(challenges?.identity ? { identity: challenges.identity } : {}) } } : {}),
       ...(challenges ? { challenges: { ...challenges.routes, ...(accounts ? { creators: accounts.creators } : {}) } } : {}),

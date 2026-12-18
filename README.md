@@ -79,6 +79,48 @@ Database tests use only `TEST_DATABASE_URL` and refuse any database whose name d
 `_test`, because they truncate every table. The full gate fails if any test is skipped. The
 contracts need Foundry (`npm ci --prefix contracts`, then `forge test` in `contracts/`).
 
+## Wildlife Director and Ask the forest (OpenUI)
+
+Two parts of the observer use [OpenUI](https://www.openui.com). OpenUI lets a model write a very
+small program that says which screen pieces to show and in what order. The browser draws that
+program with real React components. The model never writes HTML, never sees a wallet and never
+gets a button that writes, signs or pays.
+
+- **Director** (open **Director** in the dock) picks a recorded encounter and the lens to
+  watch it through. See [WILDLIFE-DIRECTOR.md](WILDLIFE-DIRECTOR.md).
+- **Ask the forest** (open **Ask** in the dock) takes a free-text question, such as
+  "Tell me the life story of the oldest leopard", "Show me the last hunt", "How many forest
+  elephants are left?" or "Who is chasing the bounty?", and answers with screens: LifeStory,
+  HuntReplay, PopulationBoard, BountyBoard, EventTimeline, SpeciesCard and EventMapPin.
+
+How Ask works:
+
+1. The browser calls `GET /ask?q=...` (at most 200 characters). The answer is a
+   `text/event-stream` that sends `facts`, then `program`, then `done`.
+2. The server works out what the question is about and reads the facts through the same public
+   routes the observer uses (`/world`, `/animals/*`, `/events`, `/event-map`,
+   `/congo/arc-bounties`). Code computes every number. Nothing is written.
+3. If a model is configured, it gets the question and a short list of fact ids with notes
+   written by code (for example `L1 life -> LifeStory (oldest living african_leopard, adult,
+   alive)`), and picks and orders the screens. Animal ids, event ids, names, wallets and
+   amounts are not sent to it. If the model is missing, busy, slow or names an id that does not exist, the
+   server sends a program built by code from the same facts, marked **Replay**.
+4. The browser checks the program again against the facts before it draws it.
+
+Every answer says it is read from the latest saved checkpoint, which can lag the forest on
+screen. Bounties are testnet USDC on Arc Testnet only.
+
+Running Ask: it works with no model at all (Replay). To let a local model arrange the screens,
+give the **server** process the same loopback settings the Director uses: `BURN_ENDPOINT`
+(a `http://127.0.0.1:<port>/...` chat completions URL), `BURN_MODEL` and, if needed,
+`BURN_KEY`. The server refuses any endpoint that is not on loopback. Add `&mode=replay` to the
+URL to skip the model.
+
+Limits: 6 questions a minute per address (`VANA_ASK_PER_MINUTE`), one model call at a time
+(others get Replay), up to 220 output tokens and 90 seconds per call, a program of at most
+2000 characters with 1 to 4 screens. Each fact read also counts against the asker's normal
+public read limit; if a read is refused, Ask answers 503 instead of an empty screen.
+
 ## Documentation
 
 - [The end-to-end guide](docs/guide/README.md): architecture, the simulation, the observer,

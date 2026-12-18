@@ -1011,6 +1011,27 @@ async function openDirector() {
 }
 directorButton?.addEventListener('click', () => void openDirector());
 
+// Ask the forest: free-text questions answered with read-only OpenUI screens (ask.tsx).
+const askButton = document.querySelector<HTMLButtonElement>('#open-ask');
+let dismissAsk: (() => void) | undefined;
+async function openAsk() {
+  if (dismissAsk) return;
+  const module = await import('./ask.js').catch(() => null);
+  if (!module) {
+    observerUiStatus.textContent = 'Ask unavailable. Reopen when connected.';
+    return;
+  }
+  if (dismissAsk) return;
+  dismissAsk = module.mount({
+    close() {
+      dismissAsk?.();
+      dismissAsk = undefined;
+      askButton?.focus();
+    },
+  });
+}
+askButton?.addEventListener('click', () => void openAsk());
+
 connect();
 store.onChange(() => {
   renderSpeciesPicker(speciesPicker, store.world?.population);
