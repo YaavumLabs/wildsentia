@@ -13,11 +13,26 @@ OpenUI picks the screens, and code computes every fact.
 
 ## Track
 
-Wildcard
+Playing with Fire (Wildcard)
 
 ## Repository
 
 https://github.com/YaavumLabs/wildsentia
+
+## Video
+
+[YouTube or Loom link: add after recording]
+
+## X post
+
+Not posted. Add the video link before posting.
+
+> Ask a living rainforest a question and it answers with screens, not chat. Wildsentia's "Ask
+> the forest" uses @openuidev OpenUI: the model only picks and orders the screens, and code
+> computes every fact from the simulation's own records. Nothing it shows can spend money.
+>
+> Video: [YouTube or Loom link]
+> Code: https://github.com/YaavumLabs/wildsentia
 
 ## What it is
 
@@ -54,8 +69,11 @@ hunt.
 | 0:43–0:52 | Click "Who is chasing the bounty?". The bounty board appears with the Arc Testnet label. | "Bounties are paid to AI agents in testnet USDC on Arc. The board shows who is chasing them." |
 | 0:52–1:00 | Zoom on the **Model · OpenUI** badge and the checkpoint notice. Optionally show a **Replay** answer. | "The model only picks and orders screens. Code computes every fact, and nothing it shows can spend money." |
 
-Before recording: run the server with the Congo world (`VANA_TERRAIN_PROFILE=congo_v1`) long
-enough for a hunt to be recorded, and start the local model if you want the **Model** badge. Show
+Before recording: start the server on a fresh local database with
+`DATABASE_URL=postgres://…@127.0.0.1/… VANA_DEV_DEMO=1 VANA_TERRAIN_PROFILE=congo_v1 WORLD_SEED=7 npx tsx tools/dev/askHuntDemo.ts`.
+It steps the new world until the simulation records its first hunt (3 world hours for seed 7, checked
+on 18 December 2026), so "Show me the last hunt" shows the hunt replay instead of the timeline. It
+then starts the normal server. Start the local model if you want the **Model** badge. Show
 only synthetic or test data. Do not show wallet addresses, keys or anyone's personal details.
 
 ## Teammates
